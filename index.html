@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RadarLab — Radar Systems Simulation Project</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" opacity="0.35"/>
+            <circle cx="12" cy="12" r="5" opacity="0.65"/>
+            <path d="M12 12L18.5 5.5" stroke-linecap="round"/>
+            <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">RadarLab</span>
+          <span class="brand-sub">Radar Systems Course Project</span>
+        </div>
+      </div>
+
+      <nav class="nav-group">
+        <span class="nav-label">Simulation Modules</span>
+        <button class="nav-btn active" data-screen="simulation">
+          <span class="nav-num">01</span>
+          <span class="nav-text">Live Field Simulation</span>
+        </button>
+        <button class="nav-btn" data-screen="architectures">
+          <span class="nav-num">02</span>
+          <span class="nav-text">Radar Types (CW / MTI / PD)</span>
+        </button>
+        <button class="nav-btn" data-screen="doppler">
+          <span class="nav-num">03</span>
+          <span class="nav-text">Doppler Shift &amp; Waveforms</span>
+        </button>
+        <button class="nav-btn" data-screen="threshold">
+          <span class="nav-num">04</span>
+          <span class="nav-text">Detection Threshold &amp; CFAR</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-card">
+        <div class="sidebar-card-title">Core Radar Equations</div>
+        <div class="formula-mini">f<sub>d</sub> = (2 · v<sub>r</sub> · f<sub>c</sub>) / c</div>
+        <div class="formula-mini">v<sub>r</sub> = v · cos(&theta;)</div>
+        <div class="formula-mini">&lambda; = c / f<sub>c</sub></div>
+        <p class="sidebar-note">c = 2.998 &times; 10<sup>8</sup> m/s</p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="breadcrumb">
+          <span>Radar Systems Simulation</span>
+          <span class="sep">/</span>
+          <strong id="crumbTitle">01 · Live Field Simulation</strong>
+        </div>
+        <div class="topbar-meta">
+          <span class="project-tag">Course Project · Interactive Workbench</span>
+          <span class="badge badge-live"><i class="pulse-dot"></i> Live</span>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ============================================================
+             MODULE 01: LIVE ANIMATED FIELD SIMULATION
+             ============================================================ -->
+        <section class="screen active" id="screen-simulation">
+          <div class="section-header">
+            <div>
+              <span class="eyebrow">Module 01 · Interactive Field Environment</span>
+              <h1>Live Radar &amp; Target Simulation</h1>
+              <p class="lead">Observe the radar station transmitting waves toward moving cars, an aircraft, and a stationary building. Click any target in the scene to inspect its Doppler shift and clutter filtering.</p>
+            </div>
+            <div class="preset-group">
+              <button class="btn btn-primary" id="simPlayBtn">Pause Motion</button>
+              <button class="btn btn-outline" id="simResetBtn">Reset Positions</button>
+            </div>
+          </div>
+
+          <div class="grid-2-1">
+            <!-- Visual Simulation Canvas Card -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <span class="card-kicker" id="simModeBanner">PULSE-DOPPLER MODE · COHERENT BURSTS</span>
+                  <h2>Radar Station, Moving Targets &amp; Stationary Clutter</h2>
+                </div>
+                <div class="inline-controls">
+                  <label class="toggle-label">
+                    <input type="checkbox" id="simRainToggle">
+                    <span>Rain Clutter</span>
+                  </label>
+                  <select id="simRadarType" class="select-input compact" aria-label="Radar Type">
+                    <option value="pd" selected>Pulse-Doppler Radar</option>
+                    <option value="mti">MTI Radar (Clutter Canceller)</option>
+                    <option value="cw">CW Doppler Radar</option>
+                  </select>
+                </div>
+              </div>
+
+              <canvas id="fieldCanvas" width="880" height="430"></canvas>
+
+              <div class="legend-bar">
+                <span><i class="leg-line leg-blue"></i> Transmitted Wave (f<sub>c</sub>)</span>
+                <span><i class="leg-line leg-emerald"></i> Approaching Echo (+f<sub>d</sub>)</span>
+                <span><i class="leg-line leg-amber"></i> Receding Echo (−f<sub>d</sub>)</span>
+                <span><i class="leg-line leg-gray"></i> Stationary Echo (f<sub>d</sub> = 0 Hz)</span>
+              </div>
+              <p class="chart-caption">
+                Click directly on the <strong>Aircraft</strong>, <strong>Approaching Car</strong>, <strong>Receding Car</strong>, or <strong>Stationary Building</strong> to inspect its live telemetry.
+              </p>
+            </div>
+
+            <!-- Selected Target Inspector & Live Radar Filter Readout -->
+            <div class="stack-col">
+              <div class="card">
+                <span class="card-kicker">SELECTED TARGET TELEMETRY</span>
+                <div class="target-header-row">
+                  <h2 id="simTargetName">Commercial Aircraft (AIR-01)</h2>
+                  <span class="pill-tag pill-emerald" id="simTargetBadge">Moving · Approaching</span>
+                </div>
+
+                <div class="control-group">
+                  <label for="simTargetSelect">Select Object in Scene</label>
+                  <select id="simTargetSelect" class="select-input">
+                    <option value="aircraft" selected>Aircraft (AIR-01) — High Speed Approaching</option>
+                    <option value="car1">Sedan (CAR-01) — Road Approaching</option>
+                    <option value="car2">SUV (CAR-02) — Road Receding</option>
+                    <option value="building">Radio Tower / Building (STAT-01) — Stationary</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <div class="control-top">
+                    <label for="simFc">Radar Carrier Frequency (f<sub>c</sub>)</label>
+                    <output id="simFcOut">10.0 GHz</output>
+                  </div>
+                  <input id="simFc" type="range" min="2" max="20" step="0.5" value="10">
+                </div>
+
+                <div class="telemetry-grid">
+                  <div class="telem-item">
+                    <span>Radial Velocity (v<sub>r</sub>)</span>
+                    <strong id="simVr">+240.0 m/s</strong>
+                  </div>
+                  <div class="telem-item">
+                    <span>Doppler Shift (f<sub>d</sub>)</span>
+                    <strong class="text-blue" id="simFd">+16.011 kHz</strong>
+                  </div>
+                  <div class="telem-item">
+                    <span>Slant Range (R)</span>
+                    <strong id="simRange">14.8 km</strong>
+                  </div>
+                  <div class="telem-item">
+                    <span>Processor Output</span>
+                    <strong id="simFilterStatus" class="text-emerald">DETECTED</strong>
+                  </div>
+                </div>
+
+                <div class="callout-box mt-12" id="simExplanation">
+                  <strong>Pulse-Doppler Processing:</strong> Both range and exact Doppler shift (+16.011 kHz) are measured, while the 0 Hz stationary building echo is rejected.
+                </div>
+              </div>
+
+              <!-- Mini Live Receiver A-Scope -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <span class="card-kicker">LIVE RECEIVER A-SCOPE</span>
+                    <h2>Echo Amplitude vs. Threshold</h2>
+                  </div>
+                  <span class="mono-badge" id="simScopeMode">POST-FILTER</span>
+                </div>
+                <canvas id="miniScopeCanvas" width="400" height="165"></canvas>
+                <p class="chart-caption" id="miniScopeNote">
+                  MTI and Pulse-Doppler suppress the stationary building peak at 4.5 km so only moving targets cross the red threshold.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             MODULE 02: CLEAN & FOCUSED RADAR TYPES COMPARISON
+             ============================================================ -->
+        <section class="screen" id="screen-architectures">
+          <div class="section-header">
+            <div>
+              <span class="eyebrow">Module 02 · Radar Architectures</span>
+              <h1>Three Fundamental Types of Radar</h1>
+              <p class="lead">Select a radar type below to inspect how it separates moving targets from stationary clutter on its receiver display.</p>
+            </div>
+          </div>
+
+          <!-- Clean 3-Tab Mode Switcher -->
+          <div class="mode-cards" role="tablist" aria-label="Select Radar Architecture">
+            <button class="mode-card active" data-arch="cw" role="tab" aria-selected="true">
+              <div class="mode-card-top">
+                <span class="pill-tag pill-blue">01 · CW Radar</span>
+                <span class="mode-metric">Velocity Only</span>
+              </div>
+              <h3>CW Doppler Radar</h3>
+              <p>Continuous sine wave; measures radial speed from frequency shift, but cannot measure distance.</p>
+            </button>
+
+            <button class="mode-card" data-arch="mti" role="tab" aria-selected="false">
+              <div class="mode-card-top">
+                <span class="pill-tag pill-amber">02 · MTI Radar</span>
+                <span class="mode-metric">Range + Clutter Filter</span>
+              </div>
+              <h3>MTI Radar</h3>
+              <p>Pulsed waveform with a delay-line canceller that subtracts stationary objects to show moving targets in range.</p>
+            </button>
+
+            <button class="mode-card" data-arch="pd" role="tab" aria-selected="false">
+              <div class="mode-card-top">
+                <span class="pill-tag pill-emerald">03 · Pulse-Doppler</span>
+                <span class="mode-metric">Range + Velocity</span>
+              </div>
+              <h3>Pulse-Doppler Radar</h3>
+              <p>Coherent pulse bursts + FFT filter banks to measure both exact range and speed simultaneously.</p>
+            </button>
+          </div>
+
+          <!-- Focused 2-Column Display: Chart + 3-Point Key Takeaway -->
+          <div class="grid-2-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <span class="card-kicker" id="archKicker">CW RECEIVER DISPLAY · FREQUENCY DOMAIN</span>
+                  <h2 id="archSimTitle">Doppler Spectrum: Clutter Notch vs. Moving Target</h2>
+                </div>
+                <label class="toggle-label">
+                  <input type="checkbox" id="archClutterToggle" checked>
+                  <span>Show Stationary Clutter (0 Hz)</span>
+                </label>
+              </div>
+              <canvas id="archCanvas" width="820" height="330"></canvas>
+              <p class="chart-caption" id="archCaption"></p>
+            </div>
+
+            <div class="card">
+              <span class="card-kicker">KEY ENGINEERING TAKEAWAYS</span>
+              <h2 id="archDetailTitle">CW Doppler Radar</h2>
+              <p class="body-text" id="archSummary"></p>
+
+              <div class="takeaway-list">
+                <div class="takeaway-item">
+                  <span class="takeaway-label">1. What It Measures</span>
+                  <strong id="specMeasures">Radial Velocity (f_d) Only — No Range</strong>
+                </div>
+                <div class="takeaway-item">
+                  <span class="takeaway-label">2. Stationary Clutter Handling</span>
+                  <strong id="specClutter">0 Hz Notch Filter blocks static echoes</strong>
+                </div>
+                <div class="takeaway-item">
+                  <span class="takeaway-label">3. Main Application &amp; Trade-off</span>
+                  <strong id="specUse">Police speed guns · Cannot measure target distance</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             MODULE 03: DOPPLER SHIFT & WAVEFORM ANALYSIS
+             ============================================================ -->
+        <section class="screen" id="screen-doppler">
+          <div class="section-header">
+            <div>
+              <span class="eyebrow">Module 03 · Electromagnetic Wave Physics</span>
+              <h1>Doppler Shift &amp; Baseband Analysis</h1>
+              <p class="lead">Adjust carrier frequency, target speed, and aspect angle (&theta;) to observe how radial velocity shifts the reflected wave.</p>
+            </div>
+            <div class="preset-group">
+              <button class="btn btn-outline active" data-preset="car">Preset: Car (72 km/h)</button>
+              <button class="btn btn-outline" data-preset="aircraft">Preset: Aircraft (900 km/h)</button>
+              <button class="btn btn-outline" data-preset="stationary">Preset: Stationary (0 km/h)</button>
+            </div>
+          </div>
+
+          <div class="grid-1-2">
+            <div class="card">
+              <span class="card-kicker">EXPERIMENT PARAMETERS</span>
+              <h2>Target &amp; Carrier Controls</h2>
+
+              <div class="control-group">
+                <div class="control-top">
+                  <label for="dopCarrier">Carrier Frequency (f<sub>c</sub>)</label>
+                  <output id="dopCarrierOut">10.0 GHz</output>
+                </div>
+                <input id="dopCarrier" type="range" min="1" max="24" step="0.5" value="10">
+              </div>
+
+              <div class="control-group">
+                <div class="control-top">
+                  <label for="dopSpeed">Target Speed (v)</label>
+                  <output id="dopSpeedOut">20.0 m/s (72.0 km/h)</output>
+                </div>
+                <input id="dopSpeed" type="range" min="0" max="300" step="1" value="20">
+              </div>
+
+              <div class="control-group">
+                <div class="control-top">
+                  <label for="dopAngle">Aspect Angle (&theta; from line of sight)</label>
+                  <output id="dopAngleOut">0° (cos &theta; = 1.00)</output>
+                </div>
+                <input id="dopAngle" type="range" min="0" max="90" step="5" value="0">
+              </div>
+
+              <div class="control-group">
+                <label for="dopDirection">Motion Direction</label>
+                <select id="dopDirection" class="select-input">
+                  <option value="approaching" selected>Approaching Radar (+f_d, compressed waves)</option>
+                  <option value="receding">Receding from Radar (−f_d, stretched waves)</option>
+                </select>
+              </div>
+
+              <div class="equation-box">
+                <div class="eq-title">Step-by-Step Calculation</div>
+                <div class="eq-line">1. Radial speed: v<sub>r</sub> = v &middot; cos(&theta;) = <strong id="eqVr">+20.00 m/s</strong></div>
+                <div class="eq-line">2. Wavelength: &lambda; = c / f<sub>c</sub> = <strong id="eqLambda">3.00 cm</strong></div>
+                <div class="eq-line">3. Doppler shift: f<sub>d</sub> = 2v<sub>r</sub> / &lambda; = <strong id="eqFd">+1.334 kHz</strong></div>
+              </div>
+            </div>
+
+            <div class="stack-col">
+              <div class="kpi-row">
+                <div class="kpi-card">
+                  <span class="kpi-label">Doppler Shift (f<sub>d</sub>)</span>
+                  <strong class="kpi-val text-blue" id="kpiFd">+1.334 kHz</strong>
+                  <span class="kpi-sub" id="kpiShiftNote">Approaching: RX frequency &gt; TX</span>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-label">Radial Velocity (v<sub>r</sub>)</span>
+                  <strong class="kpi-val" id="kpiVr">+72.0 km/h</strong>
+                  <span class="kpi-sub" id="kpiVrMs">+20.0 m/s radial</span>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-label">Carrier Wavelength (&lambda;)</span>
+                  <strong class="kpi-val" id="kpiLambda">3.00 cm</strong>
+                  <span class="kpi-sub" id="kpiBand">X-Band Radar</span>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <span class="card-kicker">WAVEFORM VISUALIZATION</span>
+                    <h2>Transmitted, Received &amp; Mixer Beat Signals</h2>
+                  </div>
+                  <label class="inline-select">
+                    <span>Window:</span>
+                    <select id="dopWindow" class="select-input compact">
+                      <option value="2">2 ms</option>
+                      <option value="5" selected>5 ms</option>
+                      <option value="10">10 ms</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div class="wave-block">
+                  <div class="wave-label"><span class="dot dot-blue"></span> Transmitted Reference (TX at f<sub>c</sub>)</div>
+                  <canvas id="waveTx" width="800" height="110"></canvas>
+                </div>
+                <div class="wave-block">
+                  <div class="wave-label"><span class="dot dot-amber"></span> Received Echo (RX at f<sub>c</sub> + f<sub>d</sub>)</div>
+                  <canvas id="waveRx" width="800" height="110"></canvas>
+                </div>
+                <div class="wave-block">
+                  <div class="wave-label"><span class="dot dot-emerald"></span> Mixer Output / Doppler Beat Frequency (|f<sub>d</sub>|)</div>
+                  <canvas id="waveIf" width="800" height="120"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             MODULE 04: DETECTION THRESHOLD LAB
+             ============================================================ -->
+        <section class="screen" id="screen-threshold">
+          <div class="section-header">
+            <div>
+              <span class="eyebrow">Module 04 · Statistical Detection Theory</span>
+              <h1>Detection Threshold &amp; CFAR Lab</h1>
+              <p class="lead">Adjust the receiver detection threshold to observe the trade-off between Probability of Detection (P<sub>d</sub>) and False Alarms (P<sub>fa</sub>).</p>
+            </div>
+          </div>
+
+          <div class="grid-2-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <span class="card-kicker">RANGE-AMPLITUDE RECEIVER PROFILE</span>
+                  <h2>Echo Strength vs. Range Cell</h2>
+                </div>
+                <div class="inline-controls">
+                  <label class="toggle-label">
+                    <input type="checkbox" id="cfarToggle">
+                    <span>Show Adaptive CFAR Reference</span>
+                  </label>
+                </div>
+              </div>
+              <canvas id="thresholdCanvas" width="840" height="360"></canvas>
+              <div class="legend-bar">
+                <span><i class="leg-line leg-blue"></i> Receiver Signal (Echoes + Noise)</span>
+                <span><i class="leg-line leg-red"></i> Fixed Threshold</span>
+                <span><i class="leg-line leg-emerald"></i> Adaptive CFAR Estimate</span>
+                <span><i class="leg-dot leg-green"></i> Valid Detection</span>
+                <span><i class="leg-dot leg-amber"></i> False Alarm</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <span class="card-kicker">RECEIVER GATE CONTROL</span>
+              <h2>Threshold Level</h2>
+
+              <div class="threshold-readout">
+                <strong id="threshVal">−36 dB</strong>
+                <span class="badge" id="threshRegime">Balanced Operating Point</span>
+              </div>
+
+              <div class="control-group">
+                <input id="threshSlider" type="range" min="-56" max="-18" step="1" value="-36">
+                <div class="range-ends">
+                  <span>−56 dB (High Sensitivity)</span>
+                  <span>−18 dB (Strict Gate)</span>
+                </div>
+              </div>
+
+              <div class="stat-grid-3">
+                <div class="stat-box">
+                  <span>Targets Detected</span>
+                  <strong class="text-emerald" id="statDetected">3 / 4</strong>
+                </div>
+                <div class="stat-box">
+                  <span>Missed Targets</span>
+                  <strong class="text-slate" id="statMissed">1</strong>
+                </div>
+                <div class="stat-box">
+                  <span>False Alarms</span>
+                  <strong class="text-amber" id="statFalse">0</strong>
+                </div>
+              </div>
+
+              <div class="callout-box" id="threshAdvice"></div>
+
+              <div class="concept-notes">
+                <h3>Key Concepts</h3>
+                <ul>
+                  <li><strong>Lower Threshold:</strong> Higher P<sub>d</sub> for weak targets, but noise spikes cause false alarms.</li>
+                  <li><strong>Higher Threshold:</strong> Fewer false alarms, but weak or distant echoes are missed.</li>
+                  <li><strong>CFAR:</strong> Adapts the threshold automatically based on local noise/clutter power.</li>
+                </ul>
+              </div>
+
+              <button class="btn btn-outline full-width mt-12" id="threshReset">Reset to −36 dB</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span>RadarLab · Interactive Radar Systems Simulation Project</span>
+        <span>Student Name: Hala Obeidat / Amnah Nusair  · Instructor: Dr.Yahya Khresat · Radar Engineering</span>
+      </footer>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
